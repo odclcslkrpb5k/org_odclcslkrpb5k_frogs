@@ -5,7 +5,7 @@ import kotlin.math.abs
 
 /**
  * A whole game, the first player a fixed-skill stand-in for a child ([skill]), the second the
- * computer, matching itself to her. Returns the two scores at each minute and at the end.
+ * computer, matching itself to her. Returns the two scores every half minute and at the end.
  */
 private fun game(seed: Long, skill: Float, kind: FrogKind = FrogKind.TREE): List<Pair<Int, Int>> {
     val players =
@@ -18,7 +18,7 @@ private fun game(seed: Long, skill: Float, kind: FrogKind = FrogKind.TREE): List
         val (next, act) = child.think(g)
         child = next
         g = g.step(listOf(act, null))
-        if (g.tick % (60L * Game.RATE) == 0L) marks += g.scores[0] to g.scores[1]
+        if (g.tick % (30L * Game.RATE) == 0L) marks += g.scores[0] to g.scores[1]
     }
     check(g.over) { "the day never ended" }
     return marks

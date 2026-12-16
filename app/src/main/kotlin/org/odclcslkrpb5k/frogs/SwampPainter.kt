@@ -64,18 +64,22 @@ class SwampPainter(private val art: Art) {
         canvas.drawRect(0f, h, canvas.width.toFloat(), canvas.height.toFloat(), art.fill)
     }
 
-    /** The sun across the sky (rising left, setting right, yellow to orange), the moon at dusk. */
+    /**
+     * The sun across the sky, yellow to orange: up from behind the bank at dawn on the left, down
+     * behind it on the right by nightfall (drawn before the swamp, so the swamp hides it); the moon
+     * at dusk.
+     */
     private fun sun(canvas: Canvas, share: Float) {
         val w = canvas.width.toFloat()
         val h = canvas.height.toFloat()
         val x = w * (SUN_FROM + share * SUN_ACROSS)
         val y = h * (SUN_LOW - SUN_RISE * sin(PI * share).toFloat())
         art.fill.color = blend(SUN_NOON, SUN_LOW_COLOR, kotlin.math.abs(share - HALF) * 2)
-        pixelDisc(canvas, x, y, h * SUN_SIZE)
+        canvas.drawCircle(x, y, h * SUN_SIZE, art.fill)
         if (share > MOON_FROM) {
             val k = (share - MOON_FROM) / (1 - MOON_FROM)
             art.fill.color = MOON
-            pixelDisc(canvas, w * MOON_X, h * (MOON_LOW - k * MOON_RISE), h * MOON_SIZE)
+            canvas.drawCircle(w * MOON_X, h * (MOON_LOW - k * MOON_RISE), h * MOON_SIZE, art.fill)
         }
     }
 
@@ -93,7 +97,7 @@ class SwampPainter(private val art: Art) {
             for (p in 0 until CLOUD_PUFFS) {
                 val px = x + p * CLOUD_W / CLOUD_PUFFS
                 val r = CLOUD_W / CLOUD_PUFFS * (1 + unit(seed, i * CLOUD_PUFFS + p) * HALF)
-                pixelDisc(canvas, px, y, r)
+                canvas.drawCircle(px, y, r, art.fill)
             }
         }
     }
@@ -163,17 +167,6 @@ class SwampPainter(private val art: Art) {
         }
     }
 
-    /** A disc of chunky pixels, like the rest of the art. */
-    private fun pixelDisc(canvas: Canvas, cx: Float, cy: Float, r: Float) {
-        val px = Scenery.PIXEL.toFloat()
-        val n = (r / px).toInt()
-        for (dy in -n..n) {
-            val half = kotlin.math.sqrt((n * n - dy * dy).toFloat()) * px
-            val y = cy + dy * px
-            canvas.drawRect(cx - half, y, cx + half, y + px, art.fill)
-        }
-    }
-
     private companion object {
         /** Sky colors (top, horizon) at each point of the day, blended between. */
         val SKY: List<Triple<Float, Int, Int>> =
@@ -210,19 +203,19 @@ class SwampPainter(private val art: Art) {
         val BOW = intArrayOf(0xE53935, 0xFB8C00, 0xFDD835, 0x43A047, 0x1E88E5, 0x8E24AA)
         const val HALF = 0.5f
         const val SKY_DEPTH = 0.8f
-        const val BANDS = 16
+        const val BANDS = 64
         const val RAIN_DULL = 0.45f
         const val RAIN_GREY = 0xFF8A949E.toInt()
         const val SUN_FROM = 0.1f
         const val SUN_ACROSS = 0.8f
-        const val SUN_LOW = 0.62f
-        const val SUN_RISE = 0.5f
+        const val SUN_LOW = 0.88f
+        const val SUN_RISE = 0.64f
         const val SUN_SIZE = 0.05f
         const val SUN_NOON = 0xFFFFF176.toInt()
         const val SUN_LOW_COLOR = 0xFFFF8A50.toInt()
         const val MOON_FROM = 0.88f
         const val MOON_X = 0.8f
-        const val MOON_LOW = 0.45f
+        const val MOON_LOW = 0.6f
         const val MOON_RISE = 0.25f
         const val MOON_SIZE = 0.035f
         const val MOON = 0xFFF5F5DC.toInt()

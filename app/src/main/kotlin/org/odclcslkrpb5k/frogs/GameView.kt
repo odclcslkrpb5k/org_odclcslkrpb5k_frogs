@@ -24,8 +24,11 @@ class GameView(context: Context) :
     SurfaceView(context), SurfaceHolder.Callback, Choreographer.FrameCallback {
     private val art = Art()
     private val swamp = SwampPainter(art)
-    private val play = PlayPainter(art)
-    private val menu = MenuPainter(art)
+    private val cubes = VoxelPainter(art)
+    private val frogs = FrogPainter(cubes)
+    private val icons = Icons()
+    private val play = PlayPainter(art, frogs, cubes, icons)
+    private val menu = MenuPainter(art, frogs, icons)
     private val touches = Touches()
     private val speaker = Speaker()
 

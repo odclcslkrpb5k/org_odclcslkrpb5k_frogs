@@ -70,12 +70,16 @@ class Scenery(val seed: Long) {
             val flare = if (foot - yy < FLARE) (FLARE - (foot - yy)) / 2 else 0
             c.dot(x - trunk / 2 - flare, yy, trunk + flare * 2, 1, TRUNK)
         }
+        // Bark: darker lines down the trunk.
+        for (b in 0 until trunk step BARK_EVERY) c.dot(x - trunk / 2 + b, top, 1, foot - top, BARK)
         val crown = CROWN_LEAST + (unit(i * TREE_SALT + 4) * CROWN_MORE).toInt()
         repeat(BLOBS) { b ->
             val bx = x + ((unit(i * TREE_SALT + b * BLOB_SALT) - HALF) * crown * 2).toInt()
             val by = top + ((unit(i * TREE_SALT + b * BLOB_SALT + 1)) * crown).toInt()
             val r = BLOB_LEAST + (unit(i * TREE_SALT + b * BLOB_SALT + 2) * BLOB_MORE).toInt()
             c.disc(bx, by, r, if (b % LIGHT_EVERY == 0) LEAF_LIGHT else LEAF)
+            // Sunlit leaves on the top of each clump.
+            c.disc(bx - r / SUN_PART, by - r / 2, r / SUN_PART, LEAF_SUN)
         }
         repeat(MOSS) { m ->
             val mx = x + ((unit(i * TREE_SALT + m * MOSS_SALT) - HALF) * crown * 2).toInt()
@@ -154,9 +158,9 @@ class Scenery(val seed: Long) {
     }
 
     companion object {
-        const val WIDE = 240
-        const val HIGH = 150
-        const val PIXEL = 8
+        const val WIDE = 480
+        const val HIGH = 300
+        const val PIXEL = 4
 
         /** Chunky pixels per world unit. */
         const val PER_UNIT = WIDE / Pond.WIDTH
@@ -165,52 +169,52 @@ class Scenery(val seed: Long) {
         fun y(y: Float): Int = (HIGH - y * PER_UNIT).toInt()
 
         private const val HALF = 0.5f
-        private const val BANK_HIGH = 16
-        private const val BANK_WOBBLE = 3f
-        private const val FAR_LOW = 6
-        private const val FAR_RISE = 16f
+        private const val BANK_HIGH = 32
+        private const val BANK_WOBBLE = 6f
+        private const val FAR_LOW = 12
+        private const val FAR_RISE = 32f
         private const val TUFTS = 0.2f
-        private const val REEDS_LEAST = 12
-        private const val REEDS_MORE = 10f
-        private const val REED_LEAST = 8
-        private const val REED_MORE = 14f
+        private const val REEDS_LEAST = 28
+        private const val REEDS_MORE = 20f
+        private const val REED_LEAST = 16
+        private const val REED_MORE = 28f
         private const val CATTAILS = 0.5f
-        private const val CATTAIL = 5
-        private const val CATTAIL_WIDE = 3
+        private const val CATTAIL = 10
+        private const val CATTAIL_WIDE = 6
         private const val CATTAIL_SALT = 3
         private const val LIGHT_EVERY = 3
-        private const val LILY_WIDE = 3
-        private const val SIDE = 36f
-        private const val CROWN_TOP = 6
-        private const val CROWN_DROP = 18f
-        private const val TRUNK_LEAST = 4
-        private const val TRUNK_MORE = 4f
-        private const val FLARE = 10
-        private const val CROWN_LEAST = 14
-        private const val CROWN_MORE = 10f
-        private const val BLOBS = 9
-        private const val BLOB_LEAST = 5
-        private const val BLOB_MORE = 5f
-        private const val MOSS = 10
-        private const val MOSS_LEAST = 5
-        private const val MOSS_MORE = 12f
+        private const val LILY_WIDE = 6
+        private const val SIDE = 72f
+        private const val CROWN_TOP = 12
+        private const val CROWN_DROP = 36f
+        private const val TRUNK_LEAST = 8
+        private const val TRUNK_MORE = 8f
+        private const val FLARE = 20
+        private const val CROWN_LEAST = 28
+        private const val CROWN_MORE = 20f
+        private const val BLOBS = 16
+        private const val BLOB_LEAST = 10
+        private const val BLOB_MORE = 10f
+        private const val MOSS = 22
+        private const val MOSS_LEAST = 10
+        private const val MOSS_MORE = 24f
         private const val STUMP_CHANCE = 0.6f
-        private const val STUMP_FROM = 90f
-        private const val STUMP_SPAN = 60f
-        private const val STUMP_HIGH = 7
-        private const val STUMP_WIDE = 6
-        private const val RIPPLES = 26
-        private const val RIPPLE_LONG = 4
-        private const val PAD_BELOW = 2
+        private const val STUMP_FROM = 180f
+        private const val STUMP_SPAN = 120f
+        private const val STUMP_HIGH = 14
+        private const val STUMP_WIDE = 12
+        private const val RIPPLES = 60
+        private const val RIPPLE_LONG = 8
+        private const val PAD_BELOW = 4
         private const val VEINS = 2
         private const val NOTCH = 2
-        private const val GRASS = 24
-        private const val CORNER = 30f
-        private const val GRASS_LEAST = 6
-        private const val GRASS_MORE = 12f
+        private const val GRASS = 50
+        private const val CORNER = 60f
+        private const val GRASS_LEAST = 12
+        private const val GRASS_MORE = 24f
         private const val WAVE_PHASE = 6.28
-        private const val WAVE_A = 0.09
-        private const val WAVE_B = 0.23
+        private const val WAVE_A = 0.045
+        private const val WAVE_B = 0.115
         private const val WAVE_SPAN = 1.5
         private const val TREES_SALT = 1
         private const val STUMP_SALT = 2
@@ -238,6 +242,10 @@ class Scenery(val seed: Long) {
         private const val STUMP_TOP = 0xFFA1887F.toInt()
         private const val LEAF = 0xFF2E7D32.toInt()
         private const val LEAF_LIGHT = 0xFF4CAF50.toInt()
+        private const val LEAF_SUN = 0xFF81C784.toInt()
+        private const val BARK = 0xFF4E342E.toInt()
+        private const val BARK_EVERY = 3
+        private const val SUN_PART = 3
         private const val MOSS_GREY = 0xFF8FA58A.toInt()
         private const val WATER = 0xFF2F6FB0.toInt()
         private const val RIPPLE = 0xFF5B95CF.toInt()

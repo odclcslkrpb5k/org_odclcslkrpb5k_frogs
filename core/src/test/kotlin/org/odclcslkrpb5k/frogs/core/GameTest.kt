@@ -157,11 +157,30 @@ class GameTest :
             }
         }
 
-        "the day lasts five minutes, dawn to dusk; then night, and nothing more happens" {
+        "every leap does a trick, all five come up, and the same game picks the same ones" {
+            fun tricks(seed: Long): List<Trick> {
+                var g = Game.start(seed, TWO).copy(nextBug = Long.MAX_VALUE)
+                val seen = mutableListOf<Trick>()
+                repeat(40) {
+                    g = g.step(listOf(Act.Launch(0f, 8f), null))
+                    seen += g.frogs[0].trick
+                    val f = g.frogs[0]
+                    check(f.leapAt == g.tick - 1 && f.flight > 0)
+                    var n = 0
+                    while (g.frogs[0].doing != Doing.SITTING && n++ < 5 * Game.RATE) g =
+                        g.step(listOf(null, null))
+                }
+                return seen
+            }
+            tricks(3).toSet() shouldBe Trick.entries.toSet()
+            tricks(3) shouldBe tricks(3)
+        }
+
+        "the day lasts three minutes, dawn to dusk; then night, and nothing more happens" {
             val day = Day(1)
             day.phase(0) shouldBe Phase.DAWN
             day.phase(Day.TICKS - 1) shouldBe Phase.DUSK
-            Day.TICKS shouldBe 5L * 60 * Game.RATE
+            Day.TICKS shouldBe 3L * 60 * Game.RATE
             val night = Game.start(1, TWO).copy(tick = Day.TICKS)
             check(night.over)
             val later =
@@ -176,7 +195,7 @@ class GameTest :
                 check(day.phase(day.rainFrom) == Phase.AFTERNOON) {
                     "rain at ${day.share(day.rainFrom)}"
                 }
-                check(day.rainTo - day.rainFrom in 15L * Game.RATE..35L * Game.RATE)
+                check(day.rainTo - day.rainFrom in 10L * Game.RATE..25L * Game.RATE)
             }
             fun sent(ticks: Int, rain: Boolean): Int {
                 val seed = (1L..500L).first { Day(it).raining(Day(it).rainFrom) == true }
@@ -187,7 +206,7 @@ class GameTest :
                 repeat(ticks) { g = g.step(listOf(null, null)) }
                 return g.sent - before
             }
-            check(sent(15 * Game.RATE, rain = true) < sent(15 * Game.RATE, rain = false))
+            check(sent(10 * Game.RATE, rain = true) < sent(10 * Game.RATE, rain = false))
         }
 
         "the same seed and the same acts always play out the same way" {

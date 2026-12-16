@@ -64,7 +64,7 @@ data class Game(
         var licksNow = licks
         val now = frogs.mapIndexed { i, f ->
             val before = f
-            val after = Jumping.act(f, asked[i], tick)
+            val after = Jumping.act(f, asked[i], tick, trick(i))
             val auto = players[i].control == Control.EASY && !players[i].computer
             val licked = if (auto) Jumping.autoLick(after, bugs, tick) else after
             if (licked.doing == Doing.LEAPING && before.doing == Doing.SITTING) {
@@ -74,6 +74,12 @@ data class Game(
             licked
         }
         return copy(frogs = now, leaps = leapsNow, licks = licksNow)
+    }
+
+    /** Player [i]'s next trick: picked at random, the same for the same game and leap. */
+    private fun trick(i: Int): Trick {
+        val u = Swarming.unit(seed + i, leaps[i].toLong() * TRICK_SALT)
+        return Trick.entries[(u * Trick.entries.size).toInt().coerceAtMost(Trick.entries.size - 1)]
     }
 
     private fun move(): Game {
@@ -119,6 +125,7 @@ data class Game(
         const val DT: Float = 1f / RATE
         const val TONGUE_WIDTH: Float = 0.15f
         const val FIRST_BUG: Long = RATE.toLong()
+        private const val TRICK_SALT = 7919L
 
         /**
          * A new game: the frogs on their pads (the first player's on the left), facing each other.
@@ -140,13 +147,19 @@ data class Game(
 
 /** How frogs leap, land, fall in and swim back, and lick. */
 object Jumping {
-    fun act(f: Frog, a: Act?, tick: Long): Frog =
-        when (a) {
-            Act.Leap -> if (f.doing == Doing.SITTING) leap(f) else f
-            is Act.Launch -> if (f.doing == Doing.SITTING) launch(f, a.vx, a.vy) else f
-            Act.Lick -> lick(f, tick)
-            null -> f
-        }
+    fun act(f: Frog, a: Act?, tick: Long, trick: Trick = Trick.SPIN): Frog {
+        val leapt =
+            when (a) {
+                Act.Leap -> if (f.doing == Doing.SITTING) leap(f) else f
+                is Act.Launch -> if (f.doing == Doing.SITTING) launch(f, a.vx, a.vy) else f
+                Act.Lick -> lick(f, tick)
+                null -> f
+            }
+        if (leapt.doing != Doing.LEAPING || f.doing == Doing.LEAPING) return leapt
+        // Up and back down to the pads' height: how long the trick has.
+        val flight = (2 * leapt.vy / Pond.GRAVITY * Game.RATE).toLong().coerceAtLeast(1)
+        return leapt.copy(trick = trick, leapAt = tick, flight = flight)
+    }
 
     /** The fixed arc: to the other pad's middle, as high as the frog leaps. */
     fun leap(f: Frog): Frog {

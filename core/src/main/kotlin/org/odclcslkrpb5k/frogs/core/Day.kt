@@ -17,9 +17,9 @@ private const val EVENING_FROM = 0.72f
 private const val DUSK_FROM = 0.86f
 
 /**
- * The day: [TICKS] long (five minutes), dawn to dusk, then night (the game is over). Its weather,
- * the same for the same [seed]: mist at dawn, one gentle shower in the afternoon (bugs shelter from
- * it), and sometimes a rainbow after.
+ * The day: [TICKS] long (three minutes, as in the originals; five felt too long), dawn to dusk,
+ * then night (the game is over). Its weather, the same for the same [seed]: mist at dawn, one
+ * gentle shower in the afternoon (bugs shelter from it), and sometimes a rainbow after.
  */
 data class Day(val seed: Long) {
     /** When the afternoon shower begins and ends (ticks), and whether a rainbow follows. */
@@ -54,11 +54,11 @@ data class Day(val seed: Long) {
     }
 
     companion object {
-        const val TICKS: Long = 5L * 60 * Game.RATE
+        const val TICKS: Long = 3L * 60 * Game.RATE
         private const val RAIN_EARLIEST = 0.52f
         private const val RAIN_SPREAD = 0.12f
-        private const val RAIN_SHORTEST = 18f * Game.RATE
-        private const val RAIN_LONGER = 12f * Game.RATE
+        private const val RAIN_SHORTEST = 12f * Game.RATE
+        private const val RAIN_LONGER = 8f * Game.RATE
         private const val RAINBOW_CHANCE = 0.6f
         private const val RAINBOW_TICKS = 14f * Game.RATE
         private const val MIST_GONE = 0.14f

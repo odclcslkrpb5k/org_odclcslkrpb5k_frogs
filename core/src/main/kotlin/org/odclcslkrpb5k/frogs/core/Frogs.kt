@@ -49,6 +49,19 @@ enum class Control {
     AIM,
 }
 
+/**
+ * A trick a frog does in the air, one picked at random for each leap: [SPIN] (a full turn about its
+ * upright axis), [BACKFLIP] (over backwards, nose up), [BARREL] (a roll along its body),
+ * [CANNONBALL] (legs tucked in, a double tumble), [CORKSCREW] (a spin and a roll at once).
+ */
+enum class Trick {
+    SPIN,
+    BACKFLIP,
+    BARREL,
+    CANNONBALL,
+    CORKSCREW,
+}
+
 /** What a frog is doing. */
 enum class Doing {
     SITTING,
@@ -72,7 +85,14 @@ data class Frog(
     val lickAt: Long? = null,
     /** When it fell in (swimming), or 0. */
     val splashAt: Long = 0,
+    /** The trick it does in this leap, when the leap began, and how long it should take (ticks). */
+    val trick: Trick = Trick.SPIN,
+    val leapAt: Long = 0,
+    val flight: Long = 1,
 ) {
+    /** How far through its leap at [tick], 0 to 1 (for its trick). */
+    fun progress(tick: Long): Float = ((tick - leapAt).toFloat() / flight).coerceIn(0f, 1f)
+
     /** How far its tongue reaches out at [tick], 0 when it is in. */
     fun tongue(tick: Long): Float {
         val at = lickAt ?: return 0f

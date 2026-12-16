@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A whole day, in the game of seed 2, left to the computer and her frog sitting still: five minutes
+# A whole day, in the game of seed 2, left to the computer and her frog sitting still: three minutes
 # of daylight (longer on a loaded host: the game keeps its own time), then the fade to night, then
 # the scores: a night sky (dark), each frog above its score in large white numbers, and the New Game
 # button (green) in the middle at the bottom. A tap there goes back to the setup screen.

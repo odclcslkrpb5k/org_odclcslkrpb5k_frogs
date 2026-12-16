@@ -44,7 +44,7 @@ data class Brain(
         val matched = (herDay - DAY_AT_LEAST) / DAY_PER_SKILL
         val should = g.scores[rival] + sin(2 * Math.PI.toFloat() * g.tick / WOBBLE_TICKS) * WOBBLE
         val gap = g.scores[player] - should
-        val target = (matched - gap / GAP_POINTS).coerceIn(LEAST_SKILL, MOST_SKILL)
+        val target = (matched + LEAN - gap / GAP_POINTS).coerceIn(LEAST_SKILL, MOST_SKILL)
         val step = (target - skill).coerceIn(-STEP, STEP)
         return copy(skill = skill + step)
     }
@@ -107,15 +107,18 @@ data class Brain(
 
         /** How far above and below its rival it wobbles (points), and how slowly. */
         const val WOBBLE: Float = 40f
-        const val WOBBLE_TICKS: Float = 70f * Game.RATE
+        const val WOBBLE_TICKS: Float = 45f * Game.RATE
         /** Seconds before it starts matching: too little to judge her by before. */
         private const val SETTLING = 15L
         private const val DAY_SECONDS = Day.TICKS / Game.RATE
 
         /** A whole day's points at the least skill, and how many more each unit of skill brings. */
-        private const val DAY_AT_LEAST = 200f
-        private const val DAY_PER_SKILL = 2200f
+        private const val DAY_AT_LEAST = 120f
+        private const val DAY_PER_SKILL = 1320f
         private const val GAP_POINTS = 400f
+
+        /** A little above her reading: read alone, it trailed her in most games. */
+        private const val LEAN = 0.06f
         private const val STEP = 0.05f
         private const val FIRST_LEAP = 2L * Game.RATE
         private const val MIN_RISE = 0.6f

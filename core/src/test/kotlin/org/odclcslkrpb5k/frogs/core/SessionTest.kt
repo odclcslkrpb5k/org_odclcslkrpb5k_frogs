@@ -33,7 +33,7 @@ class SessionTest :
             two.none { it.computer } shouldBe true
         }
 
-        "setup, play, five minutes of day, the fade to night, the scores; then setup again" {
+        "setup, play, three minutes of day, the fade to night, the scores; then setup again" {
             val s = Session(1)
             s.screen shouldBe Screen.Setup
             s.start()

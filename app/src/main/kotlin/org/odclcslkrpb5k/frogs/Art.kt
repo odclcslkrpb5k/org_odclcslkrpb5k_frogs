@@ -18,7 +18,7 @@ class Art {
     private val rect = RectF()
     private val cache = mutableMapOf<Pair<Sprite, Map<Char, Int>>, Bitmap>()
 
-    val fill = Paint()
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     val text =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE

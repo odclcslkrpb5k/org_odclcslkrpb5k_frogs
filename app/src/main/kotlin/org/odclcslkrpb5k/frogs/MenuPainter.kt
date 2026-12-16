@@ -82,7 +82,7 @@ class MenuLayout(private val w: Float, private val h: Float) {
 }
 
 /** Draws the setup screen and the score screen (see [MenuLayout]). */
-class MenuPainter(private val art: Art) {
+class MenuPainter(private val art: Art, private val frogs: FrogPainter, private val icons: Icons) {
     private val frame =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -98,14 +98,7 @@ class MenuPainter(private val art: Art) {
         frame.strokeWidth = h * FRAME
         toggles(canvas, l, s)
         for (p in 0..1) panel(canvas, l, s, p)
-        val go = l.go
-        art.draw(
-            canvas,
-            Sprites.PLAY,
-            go.centerX() + go.width() * PLAY_NUDGE,
-            go.centerY(),
-            go.width() * PLAY_IN,
-        )
+        go(canvas, l)
     }
 
     /** One player (her frog and the computer) or two (two frogs). */
@@ -114,15 +107,12 @@ class MenuPainter(private val art: Art) {
             val r = l.players(two)
             button(canvas, r, s.two == two)
             val icon = r.height() * ICON
-            val first = art.bitmap(Sprites.FROG, Sprites.of(s.kinds[0]))
-            art.drawIn(canvas, first, r.centerX() - icon * HALF, r.centerY(), icon)
+            frogs.still(canvas, s.kinds[0], (r.centerX() - icon * HALF) to r.centerY(), icon)
             if (two) {
-                val second = art.bitmap(Sprites.FROG, Sprites.of(s.kinds[1]))
-                art.drawIn(canvas, second, r.centerX() + icon * HALF, r.centerY(), icon)
+                frogs.still(canvas, s.kinds[1], (r.centerX() + icon * HALF) to r.centerY(), icon)
             } else {
-                art.draw(
+                icons.computer(
                     canvas,
-                    Sprites.COMPUTER,
                     r.centerX() + icon * HALF,
                     r.centerY(),
                     icon * COMPUTER_SMALL,
@@ -137,25 +127,30 @@ class MenuPainter(private val art: Art) {
             val r = l.frog(p, k)
             if (s.kinds[p] == k) button(canvas, r, true)
             val palette = if (s.kinds[1 - p] == k) TAKEN else Sprites.of(k)
-            art.drawIn(
-                canvas,
-                art.bitmap(Sprites.FROG, palette),
-                r.centerX(),
-                r.centerY(),
-                r.width() * FROG_IN,
-            )
+            frogs.still(canvas, k, r.centerX() to r.centerY(), r.width() * FROG_IN, palette)
         }
         if (p == 1 && !s.two) {
             val r = l.mode(1, Control.EASY).apply { union(l.mode(1, Control.AIM)) }
-            art.draw(canvas, Sprites.COMPUTER, r.centerX(), r.centerY(), r.height())
+            icons.computer(canvas, r.centerX(), r.centerY(), r.height())
             return
         }
         for (c in Control.entries) {
             val r = l.mode(p, c)
             button(canvas, r, s.controls[p] == c)
-            val icon = if (c == Control.EASY) Sprites.HAND else Sprites.SLINGSHOT
-            art.draw(canvas, icon, r.centerX(), r.centerY(), r.width() * MODE_IN)
+            val size = r.width() * MODE_IN
+            if (c == Control.EASY) icons.hand(canvas, r.centerX(), r.centerY() - size / 2, size)
+            else icons.slingshot(canvas, r.centerX(), r.centerY(), size)
         }
+    }
+
+    private fun go(canvas: Canvas, l: MenuLayout) {
+        val go = l.go
+        icons.play(
+            canvas,
+            go.centerX() + go.width() * PLAY_NUDGE,
+            go.centerY(),
+            go.width() * PLAY_IN,
+        )
     }
 
     /** The scores after nightfall: each frog over its score, the best with its trophy, New Game. */
@@ -168,21 +163,9 @@ class MenuPainter(private val art: Art) {
         art.text.textAlign = Paint.Align.CENTER
         g.players.forEachIndexed { i, p ->
             val cx = w * (if (g.players.size == 1) HALF else SCORE_X[i])
-            art.drawIn(
-                canvas,
-                art.bitmap(Sprites.FROG, Sprites.of(p.kind)),
-                cx,
-                h * FROG_Y,
-                h * FROG_BIG,
-            )
+            frogs.still(canvas, p.kind, cx to h * FROG_Y, h * FROG_BIG)
             if (p.computer)
-                art.draw(
-                    canvas,
-                    Sprites.COMPUTER,
-                    cx + h * FROG_BIG * HALF,
-                    h * COMPUTER_Y,
-                    h * COMPUTER_W,
-                )
+                icons.computer(canvas, cx + h * FROG_BIG * HALF, h * COMPUTER_Y, h * COMPUTER_W)
             art.text.color = WHITE
             canvas.drawText("${g.scores[i]}", cx, h * SCORE_Y, art.text)
         }
@@ -195,22 +178,9 @@ class MenuPainter(private val art: Art) {
                     h *
                     BOUNCE_UP
             else 0f
-        art.draw(
-            canvas,
-            Sprites.TROPHY,
-            w / 2 - h * BEST_SHIFT,
-            h * TROPHY_Y - bounce,
-            h * TROPHY_W,
-        )
+        icons.trophy(canvas, w / 2 - h * BEST_SHIFT, h * TROPHY_Y - bounce, h * TROPHY_W)
         art.text.textAlign = Paint.Align.LEFT
-        val go = MenuLayout(w, h).go
-        art.draw(
-            canvas,
-            Sprites.PLAY,
-            go.centerX() + go.width() * PLAY_NUDGE,
-            go.centerY(),
-            go.width() * PLAY_IN,
-        )
+        go(canvas, MenuLayout(w, h))
     }
 
     private fun button(canvas: Canvas, r: RectF, on: Boolean) {
@@ -240,7 +210,7 @@ class MenuPainter(private val art: Art) {
         const val ROUND = 0.2f
         const val SCORE_TEXT = 0.16f
         const val FROG_Y = 0.32f
-        const val FROG_BIG = 0.25f
+        const val FROG_BIG = 0.3f
         const val COMPUTER_Y = 0.2f
         const val COMPUTER_W = 0.1f
         const val SCORE_Y = 0.62f

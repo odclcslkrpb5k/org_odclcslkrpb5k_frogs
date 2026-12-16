@@ -1,7 +1,7 @@
 # Frogs
 
 An original frog game for children's tablets: two frogs on two lily pads in a swamp leap up and
-catch bugs with their tongues, from dawn to dusk over five minutes, then night falls and the scores
+catch bugs with their tongues, from dawn to dusk over three minutes, then night falls and the scores
 show. One player against a computer frog that plays about as well as she does, or two players on
 one tablet, each on their half. Easy: tap to leap. Aim: drag back like a slingshot, tap in the air
 to lick. No ads, no purchases, no network.

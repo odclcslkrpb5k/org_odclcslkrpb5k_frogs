@@ -1,0 +1,1 @@
+sed -i 's/val y0 = v.y \* cf + v.z \* sf/val y0 = v.y * cf - v.z * sf/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Voxels.kt

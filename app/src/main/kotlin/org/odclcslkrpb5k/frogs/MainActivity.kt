@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.random.Random
 import org.odclcslkrpb5k.frogs.adapters.BestStore
+import org.odclcslkrpb5k.frogs.core.FrogModel
 import org.odclcslkrpb5k.frogs.core.Outcome
 import org.odclcslkrpb5k.frogs.core.Saved
 import org.odclcslkrpb5k.frogs.core.Session
@@ -39,6 +40,8 @@ class MainActivity : Activity() {
         setContentView(view)
         view.session = session
         view.onEnded = { save() }
+        // The frogs' models of cubes, made before play rather than at a first leap (a stutter).
+        disk.execute { check(FrogModel.warm() > 0) }
         disk.execute {
             val loadedSaved = store.load()
             main.post {
