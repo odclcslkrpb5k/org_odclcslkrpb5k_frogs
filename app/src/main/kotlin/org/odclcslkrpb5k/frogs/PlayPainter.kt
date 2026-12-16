@@ -2,7 +2,6 @@ package org.odclcslkrpb5k.frogs
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import androidx.core.graphics.withSave
 import kotlin.math.PI
 import kotlin.math.sin
 import org.odclcslkrpb5k.frogs.core.Bug
@@ -11,7 +10,6 @@ import org.odclcslkrpb5k.frogs.core.BugModels
 import org.odclcslkrpb5k.frogs.core.Doing
 import org.odclcslkrpb5k.frogs.core.Frog
 import org.odclcslkrpb5k.frogs.core.FrogKind
-import org.odclcslkrpb5k.frogs.core.FrogModel
 import org.odclcslkrpb5k.frogs.core.Game
 import org.odclcslkrpb5k.frogs.core.Hint
 import org.odclcslkrpb5k.frogs.core.Jumping
@@ -33,6 +31,7 @@ class PlayPainter(
     private val cubes: VoxelPainter,
     private val icons: Icons,
 ) {
+    private val ripple = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val tongue =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = TONGUE
@@ -74,25 +73,31 @@ class PlayPainter(
     }
 
     private fun frog(canvas: Canvas, g: Game, f: Frog, kind: FrogKind, unit: Float) {
-        val length = unit * FROG_LENGTH * size(kind)
+        val length = unit * kind.length
         val x = f.x * unit
-        val feet = sy(canvas, f.y, unit)
-        val u = length / FrogModel.SITTING
-        val middle = feet - FrogModel.MIDDLE_Y * u
-        canvas.withSave {
-            if (f.doing == Doing.SWIMMING) {
-                // Only its head above the water.
-                clipRect(0f, 0f, canvas.width.toFloat(), feet - length * SWIM_SHOW)
-                translate(0f, length * SWIM_SINK)
-            }
-            frogs.draw(this, f, kind, g.tick, Where(x, middle, length))
+        val swimming = f.doing == Doing.SWIMMING
+        // Swimming, it floats half in the water, drawn whole (clipped, the shore seemed to cut it).
+        val middle = sy(canvas, if (swimming) Pond.WATER_Y else f.middleY, unit)
+        frogs.draw(canvas, f, kind, g.tick, Where(x, middle, length))
+        if (swimming) {
+            val water = sy(canvas, Pond.WATER_Y, unit)
+            art.fill.color = WATER
+            canvas.drawRect(x - length, water, x + length, water + length * SUBMERGED, art.fill)
+            val ring = ((g.tick - f.splashAt) % RIPPLE_TICKS).toFloat() / RIPPLE_TICKS
+            ripple.color = ((((1 - ring) * RIPPLE_ALPHA).toInt()) shl ALPHA) or RIPPLE
+            ripple.strokeWidth = unit * RIPPLE_WIDTH
+            val r = length * (RIPPLE_LEAST + ring)
+            canvas.drawOval(x - r, water - r * FLAT, x + r, water + r * FLAT, ripple)
         }
         val reach = f.tongue(g.tick)
         if (reach > 0f) {
+            // The tongue from the mouth, the way the frog's nose points (it turns with the frog).
             tongue.strokeWidth = unit * TONGUE_WIDTH
-            val mx = f.mouthX * unit
-            val my = sy(canvas, f.mouthY, unit)
-            canvas.drawLine(mx, my, mx + f.facing * reach * unit, my, tongue)
+            val (mx, my) = f.mouth(g.tick)
+            val (wx, wy) = f.tongueWay(g.tick)
+            val sx = mx * unit
+            val sy = sy(canvas, my, unit)
+            canvas.drawLine(sx, sy, sx + wx * reach * unit, sy - wy * reach * unit, tongue)
         }
     }
 
@@ -125,16 +130,15 @@ class PlayPainter(
     }
 
     private companion object {
-        /** How big a frog of [kind] looks: bigger leapers are bigger frogs. */
-        fun size(kind: FrogKind) = SIZE_LEAST + (kind.jump - JUMP_LEAST) * SIZE_PER_JUMP
-
         const val QUARTER = (PI / 2).toFloat()
-        const val FROG_LENGTH = 1.9f
-        const val SIZE_LEAST = 0.85f
-        const val JUMP_LEAST = 4f
-        const val SIZE_PER_JUMP = 0.17f
-        const val SWIM_SHOW = 0.3f
-        const val SWIM_SINK = 0.2f
+        const val SUBMERGED = 0.18f
+        const val WATER = 0x992F6FB0.toInt()
+        const val RIPPLE_TICKS = 50L
+        const val RIPPLE_ALPHA = 180
+        const val RIPPLE = 0xDCEBFA
+        const val RIPPLE_WIDTH = 0.03f
+        const val RIPPLE_LEAST = 0.6f
+        const val FLAT = 0.25f
         const val TONGUE_WIDTH = 0.1f
         const val TONGUE = 0xFFF06292.toInt()
         const val BUG_CUBE = 0.05f

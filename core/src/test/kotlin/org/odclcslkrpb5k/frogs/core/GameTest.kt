@@ -10,6 +10,8 @@ import io.kotest.property.checkAll
 import kotlin.math.abs
 import kotlin.math.sqrt
 
+private const val LEAPS = 200
+
 private val TWO = listOf(Player(FrogKind.TREE, Control.AIM), Player(FrogKind.BLUE, Control.AIM))
 
 /** Steps [g] until [stop] or [limit] ticks, every player asking [act] each tick. */
@@ -80,7 +82,7 @@ class GameTest :
                     listOf(Player(FrogKind.BULL, Control.AIM), Player(FrogKind.BLUE, Control.AIM)),
                 )
             // Bugs fly no lower than Bug.LOWEST: the frog is raised to meet one there.
-            val f = start.frogs[0].copy(y = Bug.LOWEST - Frog.MOUTH_UP)
+            val f = start.frogs[0].let { it.copy(y = Bug.LOWEST - (it.mouthY - it.y)) }
             val bug = Bug(BugKind.GNAT, f.mouthX + 1.2f, f.mouthY, 0f, born = start.tick)
             var g =
                 start.copy(
@@ -157,11 +159,11 @@ class GameTest :
             }
         }
 
-        "every leap does a trick, all five come up, and the same game picks the same ones" {
+        "four leaps in five are plain hops; the rest are tricks, every one coming up; the same game picks the same" {
             fun tricks(seed: Long): List<Trick> {
                 var g = Game.start(seed, TWO).copy(nextBug = Long.MAX_VALUE)
                 val seen = mutableListOf<Trick>()
-                repeat(40) {
+                repeat(LEAPS) {
                     g = g.step(listOf(Act.Launch(0f, 8f), null))
                     seen += g.frogs[0].trick
                     val f = g.frogs[0]
@@ -172,8 +174,37 @@ class GameTest :
                 }
                 return seen
             }
-            tricks(3).toSet() shouldBe Trick.entries.toSet()
-            tricks(3) shouldBe tricks(3)
+            val seen = tricks(3)
+            val plain = seen.count { it == Trick.HOP }.toFloat() / seen.size
+            check(plain in 0.7f..0.9f) { "plain hops $plain" }
+            seen.toSet() shouldBe Trick.entries.toSet()
+            seen shouldBe tricks(3)
+        }
+
+        "the tongue turns with the frog: out from its mouth, the way its nose points" {
+            val f =
+                Frog(
+                    FrogKind.TREE,
+                    5f,
+                    y = 4f,
+                    doing = Doing.LEAPING,
+                    trick = Trick.BACKFLIP,
+                    leapAt = 0,
+                    flight = 100,
+                )
+            // At rest the tongue points straight ahead.
+            Frog(FrogKind.TREE, 5f).tongueWay(0) shouldBe (1f to 0f)
+            // A quarter of the way round a backflip the nose, and the tongue, point up.
+            val quarter = (0L..100L).first { t -> f.turn(t).flip >= (Math.PI / 2).toFloat() }
+            val (wx, wy) = f.tongueWay(quarter)
+            check(wy > 0.95f && kotlin.math.abs(wx) < 0.3f) { "tongue way ($wx, $wy)" }
+            val (mx, my) = f.mouth(quarter)
+            check(
+                my > f.middleY + f.kind.length * 0.4f &&
+                    kotlin.math.abs(mx - f.x) < f.kind.length * 0.2f
+            ) {
+                "mouth ($mx, $my), middle ${f.middleY}"
+            }
         }
 
         "the day lasts three minutes, dawn to dusk; then night, and nothing more happens" {

@@ -20,8 +20,23 @@ enum class FrogKind(val jump: Float, val tongue: Float, val bright: Float) {
     GOLDEN(GOLDEN_JUMP, GOLDEN_TONGUE, GOLDEN_BRIGHT),
 
     /** Tomato frog, red-orange: middling leaps, bright, a middling tongue. */
-    TOMATO(TOMATO_JUMP, TOMATO_TONGUE, TOMATO_BRIGHT),
+    TOMATO(TOMATO_JUMP, TOMATO_TONGUE, TOMATO_BRIGHT);
+
+    /** How big it is, against a middling frog: bigger leapers are bigger frogs. */
+    val size: Float
+        get() = SIZE_LEAST + (jump - JUMP_LEAST) * SIZE_PER_JUMP
+
+    /** Its length nose to tail, sitting, in world units. */
+    val length: Float
+        get() = LENGTH * size
 }
+
+private const val SIZE_LEAST = 0.85f
+private const val JUMP_LEAST = 4f
+private const val SIZE_PER_JUMP = 0.17f
+
+/** A middling frog's length (halved from the first voxel frogs: they were too big). */
+private const val LENGTH = 0.95f
 
 private const val TREE_JUMP = 5.2f
 private const val TREE_TONGUE = 2.0f
@@ -50,11 +65,13 @@ enum class Control {
 }
 
 /**
- * A trick a frog does in the air, one picked at random for each leap: [SPIN] (a full turn about its
- * upright axis), [BACKFLIP] (over backwards, nose up), [BARREL] (a roll along its body),
- * [CANNONBALL] (legs tucked in, a double tumble), [CORKSCREW] (a spin and a roll at once).
+ * How a frog leaps: most leaps a plain [HOP]; now and then a trick, picked at random: [SPIN] (a
+ * full turn about its upright axis), [BACKFLIP] (over backwards, nose up), [BARREL] (a roll along
+ * its body), [CANNONBALL] (legs tucked in, a double tumble), [CORKSCREW] (a spin and a roll at
+ * once).
  */
 enum class Trick {
+    HOP,
     SPIN,
     BACKFLIP,
     BARREL,
@@ -93,6 +110,43 @@ data class Frog(
     /** How far through its leap at [tick], 0 to 1 (for its trick). */
     fun progress(tick: Long): Float = ((tick - leapAt).toFloat() / flight).coerceIn(0f, 1f)
 
+    /**
+     * How it is turned at [tick] by its trick, about its middle: eased over the leap so it leaves
+     * and lands upright; none when sitting, swimming or hopping plainly.
+     */
+    fun turn(tick: Long): Turn {
+        if (doing != Doing.LEAPING) return Turn()
+        val k = ((progress(tick) - EASE_FROM) / (EASE_TO - EASE_FROM)).coerceIn(0f, 1f)
+        val a = k * k * (SMOOTH - 2 * k) * FULL
+        return when (trick) {
+            Trick.HOP -> Turn()
+            Trick.SPIN -> Turn(spin = a)
+            Trick.BACKFLIP -> Turn(flip = a)
+            Trick.BARREL -> Turn(roll = a)
+            Trick.CANNONBALL -> Turn(flip = a * 2)
+            Trick.CORKSCREW -> Turn(roll = a, spin = a)
+        }
+    }
+
+    /** How high its middle is (the point it turns about). */
+    val middleY: Float
+        get() = y + kind.length * MIDDLE_UP
+
+    /**
+     * Where its mouth is at [tick] (the tongue comes out from here), turned with the frog: the
+     * mouth's place on the body, turned about the middle by the trick, as seen from the side.
+     */
+    fun mouth(tick: Long): Pair<Float, Float> {
+        val (h, v) = turned(kind.length * MOUTH_AHEAD, kind.length * MOUTH_RISE, turn(tick))
+        return x + facing * h to middleY + v
+    }
+
+    /** Which way its tongue points at [tick], seen from the side (it turns with the frog). */
+    fun tongueWay(tick: Long): Pair<Float, Float> {
+        val (h, v) = turned(1f, 0f, turn(tick))
+        return facing * h to v
+    }
+
     /** How far its tongue reaches out at [tick], 0 when it is in. */
     fun tongue(tick: Long): Float {
         val at = lickAt ?: return 0f
@@ -102,17 +156,49 @@ data class Frog(
     }
 
     /** Where its mouth is: its tongue comes out from here, along [facing]. */
+    /** Its mouth at rest (no trick turning it): where bugs shy from, and the computer aims. */
     val mouthX: Float
-        get() = x + facing * MOUTH_AHEAD
+        get() = x + facing * kind.length * MOUTH_AHEAD
 
     val mouthY: Float
-        get() = y + MOUTH_UP
+        get() = middleY + kind.length * MOUTH_RISE
 
     companion object {
         /** How long a lick lasts, out and back, and how soon the tongue can flick out again. */
         const val LICK_TICKS: Long = 18
         const val LICK_AGAIN: Long = 24
-        const val MOUTH_AHEAD: Float = 0.35f
-        const val MOUTH_UP: Float = 0.4f
+        /**
+         * Where the mouth is on the body, as shares of its length: ahead of the middle, above it.
+         */
+        const val MOUTH_AHEAD: Float = 0.55f
+        const val MOUTH_RISE: Float = 0.02f
+
+        /** How high the middle is above the feet, as a share of its length. */
+        const val MIDDLE_UP: Float = 0.24f
+        private const val EASE_FROM = 0.08f
+        private const val EASE_TO = 0.88f
+        private const val SMOOTH = 3f
+        private const val FULL = (2 * Math.PI).toFloat()
+
+        /**
+         * A point [ahead] of the middle and [up] from it on the body, turned by [t], seen from the
+         * side: how far ahead (along the facing) and up it ends.
+         */
+        fun turned(ahead: Float, up: Float, t: Turn): Pair<Float, Float> {
+            val cf = kotlin.math.cos(t.flip)
+            val sf = kotlin.math.sin(t.flip)
+            val up1 = up * cf + ahead * sf
+            val ahead1 = ahead * cf - up * sf
+            val side = up1 * kotlin.math.sin(t.roll)
+            val up2 = up1 * kotlin.math.cos(t.roll)
+            val h = ahead1 * kotlin.math.cos(t.spin) - side * kotlin.math.sin(t.spin)
+            return h to up2
+        }
     }
 }
+
+/**
+ * How a frog is turned by its trick: [flip] (nose up and over), [roll] (along its body), [spin]
+ * (about the upright).
+ */
+data class Turn(val flip: Float = 0f, val roll: Float = 0f, val spin: Float = 0f)

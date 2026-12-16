@@ -1,0 +1,1 @@
+sed -i 's/val (h, v) = turned(1f, 0f, turn(tick))/val (h, v) = turned(1f, 0f, Turn())/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Frogs.kt

@@ -1,1 +1,1 @@
-sed -i 's/return Trick.entries\[(u \* Trick.entries.size).toInt().coerceAtMost(Trick.entries.size - 1)\]/return Trick.SPIN/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Game.kt
+sed -i 's/const val TRICKS: Float = 0.2f/const val TRICKS: Float = 0f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Game.kt

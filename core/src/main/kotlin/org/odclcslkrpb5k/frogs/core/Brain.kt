@@ -58,7 +58,7 @@ data class Brain(
                 .minByOrNull { b -> abs(b.x - f.x) + abs(b.y - f.y) } ?: return this to null
         val clumsy = 1 - skill
         // To meet the bug with its mouth at the top of the leap.
-        val rise = (target.y - Frog.MOUTH_UP - Pond.PAD_Y).coerceAtLeast(MIN_RISE)
+        val rise = (target.y - (f.mouthY - f.y) - Pond.PAD_Y).coerceAtLeast(MIN_RISE)
         val vy = sqrt(2 * Pond.GRAVITY * rise)
         val flight = vy / Pond.GRAVITY
         val meetX = target.x + target.vx * flight
@@ -89,7 +89,7 @@ data class Brain(
     }
 
     private fun reachable(f: Frog, b: Bug): Boolean {
-        val rise = b.y - Frog.MOUTH_UP - Pond.PAD_Y
+        val rise = b.y - (f.mouthY - f.y) - Pond.PAD_Y
         return rise in MIN_RISE..f.kind.jump * REACH && abs(b.x - f.x) < FARTHEST
     }
 
@@ -101,7 +101,7 @@ data class Brain(
         Swarming.unit(g.seed + player * PLAYER_SALT, g.tick * SALTS + salt)
 
     companion object {
-        const val START_SKILL: Float = 0.5f
+        const val START_SKILL: Float = 0.25f
         const val LEAST_SKILL: Float = 0.02f
         const val MOST_SKILL: Float = 0.98f
 
@@ -109,12 +109,12 @@ data class Brain(
         const val WOBBLE: Float = 40f
         const val WOBBLE_TICKS: Float = 45f * Game.RATE
         /** Seconds before it starts matching: too little to judge her by before. */
-        private const val SETTLING = 15L
+        private const val SETTLING = 8L
         private const val DAY_SECONDS = Day.TICKS / Game.RATE
 
         /** A whole day's points at the least skill, and how many more each unit of skill brings. */
-        private const val DAY_AT_LEAST = 120f
-        private const val DAY_PER_SKILL = 1320f
+        private const val DAY_AT_LEAST = 0f
+        private const val DAY_PER_SKILL = 1350f
         private const val GAP_POINTS = 400f
 
         /** A little above her reading: read alone, it trailed her in most games. */

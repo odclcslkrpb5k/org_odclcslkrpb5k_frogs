@@ -76,10 +76,16 @@ data class Game(
         return copy(frogs = now, leaps = leapsNow, licks = licksNow)
     }
 
-    /** Player [i]'s next trick: picked at random, the same for the same game and leap. */
+    /**
+     * Player [i]'s next leap: a plain hop four times in five, else one of the tricks, at random,
+     * the same for the same game and leap (tricks every time were too often).
+     */
     private fun trick(i: Int): Trick {
-        val u = Swarming.unit(seed + i, leaps[i].toLong() * TRICK_SALT)
-        return Trick.entries[(u * Trick.entries.size).toInt().coerceAtMost(Trick.entries.size - 1)]
+        val n = leaps[i].toLong() * TRICK_SALT
+        if (Swarming.unit(seed + i, n) >= TRICKS) return Trick.HOP
+        val special = Trick.entries.drop(1)
+        val u = Swarming.unit(seed + i, n + 1)
+        return special[(u * special.size).toInt().coerceAtMost(special.size - 1)]
     }
 
     private fun move(): Game {
@@ -107,16 +113,17 @@ data class Game(
         return copy(bugs = now, scores = scoresNow, catches = catchesNow)
     }
 
-    /** Whether [f]'s tongue, out now, touches [b]. */
+    /** Whether [f]'s tongue, out now (turned with the frog), touches [b]. */
     private fun reaches(f: Frog, b: Bug): Boolean {
         val reach = f.tongue(tick)
         if (reach <= 0f) return false
-        val tipX = f.mouthX + f.facing * reach
-        val lo = minOf(f.mouthX, tipX)
-        val hi = maxOf(f.mouthX, tipX)
-        val nearestX = b.x.coerceIn(lo, hi)
-        val dx = b.x - nearestX
-        val dy = b.y - f.mouthY
+        val (mx, my) = f.mouth(tick)
+        val (wx, wy) = f.tongueWay(tick)
+        // The nearest point of the tongue to the bug: along it from the mouth, no farther than its
+        // tip.
+        val along = ((b.x - mx) * wx + (b.y - my) * wy).coerceIn(0f, reach)
+        val dx = b.x - (mx + wx * along)
+        val dy = b.y - (my + wy * along)
         return sqrt(dx * dx + dy * dy) < Bug.SIZE + TONGUE_WIDTH
     }
 
@@ -126,6 +133,9 @@ data class Game(
         const val TONGUE_WIDTH: Float = 0.15f
         const val FIRST_BUG: Long = RATE.toLong()
         private const val TRICK_SALT = 7919L
+
+        /** The share of leaps that are tricks. */
+        const val TRICKS: Float = 0.2f
 
         /**
          * A new game: the frogs on their pads (the first player's on the left), facing each other.
