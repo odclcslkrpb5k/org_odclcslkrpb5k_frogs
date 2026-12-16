@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The setup screen and a first leap, in the game of seed 1. Setup: the play button (green) in the
+# middle at the bottom, her frogs in a row on the left half, the computer's face on the right (one
+# player). A tap on play starts the day: the swamp at dawn, her tree frog (green) on the left pad.
+# A tap on her half (Easy) leaps it up into the air.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+GREEN="102 187 106"
+TREE="67 160 71"
+failed=0
+adb shell am start -W -n $pkg/.MainActivity --el seed 1 >/dev/null
+wait_for "the setup screen" in_box 900 990 1020 1080 $GREEN
+capture pond-setup
+# Her chosen frog (the tree frog, first of five on the left) in its row.
+in_box 110 490 210 590 $TREE || { echo "scenario: no tree frog to choose"; failed=1; }
+tap 960 1032
+# Playing: her frog on the left pad (its middle at 540 across, its feet at 1008 down).
+watch_for 20 in_box 470 930 610 1005 $TREE || { echo "scenario: no frog on the left pad"; failed=1; }
+capture pond-dawn
+tap 300 600
+# In the air: green above the pad.
+watch_for 10 in_box 400 300 1500 880 $TREE || { echo "scenario: the tap did not leap her frog"; failed=1; }
+capture pond-leap
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario pond: setup with play button and frogs; a tap on play starts the day; a tap leaps her frog"

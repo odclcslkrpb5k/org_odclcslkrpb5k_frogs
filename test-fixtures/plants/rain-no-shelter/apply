@@ -1,0 +1,1 @@
+sed -i 's/private const val SHELTER = 2.5f/private const val SHELTER = 1f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Swarming.kt

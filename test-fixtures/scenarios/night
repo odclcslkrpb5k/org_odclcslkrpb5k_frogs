@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# A whole day, in the game of seed 2, left to the computer and her frog sitting still: five minutes
+# of daylight (longer on a loaded host: the game keeps its own time), then the fade to night, then
+# the scores: a night sky (dark), each frog above its score in large white numbers, and the New Game
+# button (green) in the middle at the bottom. A tap there goes back to the setup screen.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+GREEN="102 187 106"
+failed=0
+adb shell am start -W -n $pkg/.MainActivity --el seed 2 >/dev/null
+wait_for "the setup screen" in_box 900 990 1020 1080 $GREEN
+tap 960 1032
+# The scores: dark sky, white numbers under the frogs, the green button.
+scores() { colored 960 400 5 5 26 && bright_in_box 400 650 1500 820 200 && in_box 900 990 1020 1080 $GREEN; }
+watch_for 900 scores || { echo "scenario: no scores after nightfall"; failed=1; }
+capture night-scores
+tap 960 1032
+wait_for "the setup screen again" in_box 110 490 210 590 67 160 71
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario night: the day ends, night falls, the scores; New Game goes back to the setup"

@@ -1,0 +1,1 @@
+sed -i 's/if (now\[other\] == kind) now\[other\]/if (p < 0) now[other]/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Session.kt

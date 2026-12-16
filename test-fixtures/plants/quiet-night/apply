@@ -1,0 +1,1 @@
+sed -i 's/private const val NIGHT_SWELL = 2f/private const val NIGHT_SWELL = 0f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Sounds.kt

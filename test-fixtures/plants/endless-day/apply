@@ -1,0 +1,1 @@
+sed -i 's/fun night(tick: Long): Boolean = tick >= TICKS/fun night(tick: Long): Boolean = tick < 0/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Day.kt

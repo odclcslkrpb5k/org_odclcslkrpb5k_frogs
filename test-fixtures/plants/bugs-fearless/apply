@@ -1,0 +1,1 @@
+sed -i 's/private const val SHY_BRIGHT = 2.2f/private const val SHY_BRIGHT = 0f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Bugs.kt

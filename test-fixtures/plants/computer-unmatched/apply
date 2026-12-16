@@ -1,0 +1,1 @@
+sed -i 's/private const val STEP = 0.05f/private const val STEP = 0f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Brain.kt

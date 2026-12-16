@@ -1,0 +1,1 @@
+sed -i 's/const val TONGUE_WIDTH: Float = 0.15f/const val TONGUE_WIDTH: Float = -1f/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Game.kt

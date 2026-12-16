@@ -1,0 +1,1 @@
+sed -i 's/val to = from.other.middle/val to = from.middle/' core/src/main/kotlin/org/odclcslkrpb5k/frogs/core/Game.kt
