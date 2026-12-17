@@ -14,6 +14,12 @@ tap 960 1032
 scores() { colored 960 400 5 5 26 && bright_in_box 400 650 1500 820 200 && in_box 900 990 1020 1080 $GREEN; }
 watch_for 900 scores || { echo "scenario: no scores after nightfall"; failed=1; }
 capture night-scores
+# Nothing but night around them: the empty sides stay dark (a starfield copied from Space Wars
+# once showed there).
+if bright_in_box 0 0 400 1180 1 || bright_in_box 1600 320 1919 1180 1; then
+  echo "scenario: something bright on the empty sides of the scores"
+  failed=1
+fi
 tap 960 1032
 wait_for "the setup screen again" in_box 110 490 210 590 67 160 71
 no_errors

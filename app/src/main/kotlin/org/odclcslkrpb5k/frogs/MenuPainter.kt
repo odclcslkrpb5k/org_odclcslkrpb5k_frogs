@@ -158,7 +158,6 @@ class MenuPainter(private val art: Art, private val frogs: FrogPainter, private 
         val w = canvas.width.toFloat()
         val h = canvas.height.toFloat()
         canvas.drawColor(NIGHT)
-        art.stars(canvas, 0f, 0f)
         art.text.textSize = h * SCORE_TEXT
         art.text.textAlign = Paint.Align.CENTER
         g.players.forEachIndexed { i, p ->
